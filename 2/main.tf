@@ -1,9 +1,5 @@
 provider "aws" {
-  region = "ap-northeast-1"
-}
-
-variable "my_ip" {
-  description = "IP you will SSH from, like 1.2.3.4/32"
+  region = var.region
 }
 
 # Latest Ubuntu 24.04 image
@@ -13,23 +9,23 @@ data "aws_ssm_parameter" "ubuntu" {
 
 # 1. VPC
 resource "aws_vpc" "Sourendu_VPC" {
-  cidr_block = "10.0.0.0/16"
+  cidr_block = var.vpc_cidr
   tags       = { Name = "My_SM_VPC" }
 }
 
 # 2. Subnets
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.Sourendu_VPC.id
-  cidr_block              = "10.0.1.0/24"
-  availability_zone       = "ap-northeast-1a"
+  cidr_block              = var.public_subnet_cidr
+  availability_zone       = var.availability_zone
   map_public_ip_on_launch = true
   tags                    = { Name = "sm-public-subnet" }
 }
 
 resource "aws_subnet" "private" {
   vpc_id            = aws_vpc.Sourendu_VPC.id
-  cidr_block        = "10.0.2.0/24"
-  availability_zone = "ap-northeast-1a"
+  cidr_block        = var.private_subnet_cidr
+  availability_zone = var.availability_zone
   tags              = { Name = "sm-private-subnet" }
 }
 
@@ -126,13 +122,13 @@ resource "aws_security_group" "private" {
 # 7. EC2 instances
 resource "aws_instance" "public" {
   ami                    = data.aws_ssm_parameter.ubuntu.value
-  instance_type          = "t3.micro"
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.public.id]
-  key_name               = "sm-vm-key"
+  key_name               = var.public_key_name
 
   root_block_device {
-    volume_size = 20
+    volume_size = var.volume_size
     volume_type = "gp3"
   }
 
@@ -141,13 +137,13 @@ resource "aws_instance" "public" {
 
 resource "aws_instance" "private" {
   ami                    = data.aws_ssm_parameter.ubuntu.value
-  instance_type          = "t3.micro"
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.private.id
   vpc_security_group_ids = [aws_security_group.private.id]
-  key_name               = "my-pvt-vm-key"
+  key_name               = var.private_key_name
 
   root_block_device {
-    volume_size = 20
+    volume_size = var.volume_size
     volume_type = "gp3"
   }
 
